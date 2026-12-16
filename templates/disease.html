@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🦠 Crop Disease Prediction — AgriAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='disease.css') }}">
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <a href="{{ url_for('home') }}" class="back-btn">← Home</a>
+      <h1>🦠 Crop Disease Prediction</h1>
+      <p class="subtitle">Predict disease risk from environmental & field data</p>
+    </header>
+
+    <form id="diseaseForm">
+      <div class="grid">
+
+        <div class="input-group">
+          <label for="crop">Crop Type</label>
+          <select id="crop" name="crop" required>
+            <option value="rice">Rice</option>
+            <option value="maize">Maize</option>
+            <option value="chickpea">Chickpea</option>
+            <option value="kidneybeans">Kidney Beans</option>
+            <option value="pigeonpeas">Pigeon Peas</option>
+            <option value="mothbeans">Moth Beans</option>
+            <option value="mungbean">Mung Bean</option>
+            <option value="blackgram">Black Gram</option>
+            <option value="lentil">Lentil</option>
+            <option value="pomegranate">Pomegranate</option>
+            <option value="banana">Banana</option>
+            <option value="mango">Mango</option>
+            <option value="grapes">Grapes</option>
+            <option value="watermelon">Watermelon</option>
+            <option value="muskmelon">Muskmelon</option>
+            <option value="apple">Apple</option>
+            <option value="orange">Orange</option>
+            <option value="papaya">Papaya</option>
+            <option value="coconut">Coconut</option>
+            <option value="cotton">Cotton</option>
+            <option value="jute">Jute</option>
+            <option value="coffee">Coffee</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label for="growth_stage">Growth Stage</label>
+          <select id="growth_stage" name="growth_stage" required>
+            <option value="seedling">Seedling</option>
+            <option value="vegetative">Vegetative</option>
+            <option value="flowering" selected>Flowering</option>
+            <option value="fruiting">Fruiting</option>
+            <option value="maturity">Maturity</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label for="temperature">Temperature</label>
+          <input type="number" id="temperature" step="0.1" min="0" max="50"
+                 value="24" required>
+          <small>°C (0 – 50)</small>
+        </div>
+
+        <div class="input-group">
+          <label for="humidity">Humidity</label>
+          <input type="number" id="humidity" step="0.1" min="0" max="100"
+                 value="85" required>
+          <small>% (0 – 100)</small>
+        </div>
+
+        <div class="input-group">
+          <label for="rainfall">Rainfall</label>
+          <input type="number" id="rainfall" step="0.1" min="0" max="500"
+                 value="60" required>
+          <small>mm (0 – 500)</small>
+        </div>
+
+        <div class="input-group">
+          <label for="soil_moisture">Soil Moisture</label>
+          <input type="number" id="soil_moisture" step="0.1" min="0" max="100"
+                 value="65" required>
+          <small>% (0 – 100)</small>
+        </div>
+
+        <div class="input-group">
+          <label for="soil_ph">Soil pH</label>
+          <input type="number" id="soil_ph" step="0.1" min="0" max="14"
+                 value="6.2" required>
+          <small>pH (0 – 14)</small>
+        </div>
+
+        <div class="input-group">
+          <label for="N">Nitrogen (N)</label>
+          <input type="number" id="N" step="0.1" min="0" max="200"
+                 value="80" required>
+          <small>kg/ha</small>
+        </div>
+
+        <div class="input-group">
+          <label for="P">Phosphorus (P)</label>
+          <input type="number" id="P" step="0.1" min="0" max="200"
+                 value="40" required>
+          <small>kg/ha</small>
+        </div>
+
+        <div class="input-group">
+          <label for="K">Potassium (K)</label>
+          <input type="number" id="K" step="0.1" min="0" max="250"
+                 value="45" required>
+          <small>kg/ha</small>
+        </div>
+
+        <div class="input-group">
+          <label for="leaf_wetness">Leaf Wetness</label>
+          <input type="number" id="leaf_wetness" step="0.1" min="0" max="24"
+                 value="10" required>
+          <small>hrs/day (0 – 24)</small>
+        </div>
+
+        <div class="input-group">
+          <label for="wind_speed">Wind Speed</label>
+          <input type="number" id="wind_speed" step="0.1" min="0" max="50"
+                 value="3" required>
+          <small>km/h (0 – 50)</small>
+        </div>
+
+      </div>
+
+      <button type="submit" class="btn-primary" id="predictBtn">
+        🔍 Predict Disease Risk
+      </button>
+    </form>
+
+    <div id="result" class="result-box">
+      <div class="placeholder">
+        <div class="placeholder-icon">🌿</div>
+        <p>Fill the field conditions and click predict</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='disease.js') }}"></script>
+</body>
+</html>

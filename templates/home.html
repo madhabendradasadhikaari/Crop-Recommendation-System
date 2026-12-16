@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌾 AgriAI — Smart Farming Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
+</head>
+<body>
+  <div class="hero">
+    <div class="hero-content">
+      <div class="logo">🌾</div>
+      <h1>AgriAI</h1>
+      <p class="tagline">AI-powered assistance for smarter farming decisions</p>
+
+      <div class="cards">
+        <a href="{{ url_for('crop_form') }}" class="card card-rec">
+          <div class="card-icon">🌱</div>
+          <h2>Crop Recommendation</h2>
+          <p>Get the best crop to grow based on soil nutrients and climate conditions</p>
+          <span class="btn">Open →</span>
+        </a>
+
+        <a href="{{ url_for('disease_form') }}" class="card card-dis">
+          <div class="card-icon">🦠</div>
+          <h2>Crop Disease Prediction</h2>
+          <p>Detect disease risk from environmental and field data — no images needed</p>
+          <span class="btn">Open →</span>
+        </a>
+      </div>
+
+      <footer>
+        <p>Powered by Machine Learning · 22 Crops · 60+ Diseases</p>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

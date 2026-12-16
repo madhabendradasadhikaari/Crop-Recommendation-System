@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Analysis — Crop Recommendation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <!-- Leaflet (for map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+  <div class="container container-wide">
+
+    <!-- ============ AI HEADER ============ -->
+    <div class="ai-header">
+      <div class="ai-badge">
+        <span class="ai-pulse"></span>
+        AI Analysis Complete
+      </div>
+      <h1>🌾 Crop Recommendation</h1>
+      <p class="subtitle">
+        Powered by Random Forest • 22 crops analyzed
+      </p>
+    </div>
+
+    <!-- ============ HERO ROW: BEST CROP + PIE CHART ============ -->
+    <div class="hero-row">
+
+      <!-- Best Crop Card -->
+      <div class="best-card">
+        <div class="medal">🥇</div>
+        <h2 class="crop-name">{{ results[0].crop | title }}</h2>
+        <p class="best-label">Best Match for Your Soil</p>
+
+        <div class="confidence-circle-wrap">
+          <svg class="confidence-circle" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" class="circle-bg"/>
+            <circle cx="60" cy="60" r="52" class="circle-fill"
+                    style="stroke-dasharray: 326.7;
+                           stroke-dashoffset: {{ 326.7 - (326.7 * results[0].confidence / 100) }};"/>
+          </svg>
+          <div class="circle-text">
+            <span class="circle-value">{{ results[0].confidence }}%</span>
+            <span class="circle-label">match</span>
+          </div>
+        </div>
+
+        <p class="ai-verdict">
+          🤖 <strong>AI Verdict:</strong> {{ verdict }}
+        </p>
+      </div>
+
+      <!-- Alternative Crops Pie Chart -->
+      <section class="section section-pie">
+        <h3>🥧 Alternative Crops</h3>
+
+        <div class="pie-wrapper">
+          <div class="pie-canvas-box">
+            <canvas id="cropPieChart"></canvas>
+          </div>
+
+          <div class="pie-legend">
+            {% set all_crops = [results[0]] + results[1:] %}
+            {% for r in all_crops %}
+            <div class="legend-item">
+              <span class="legend-dot"
+                    style="background: {% if loop.index == 1 %}#10b981
+                                      {% elif loop.index == 2 %}#3b82f6
+                                      {% elif loop.index == 3 %}#f59e0b
+                                      {% else %}#ef4444{% endif %};">
+              </span>
+              <span class="legend-medal">
+                {% if loop.index == 1 %}🥇
+                {% elif loop.index == 2 %}🥈
+                {% elif loop.index == 3 %}🥉
+                {% else %}▪{% endif %}
+              </span>
+              <span class="legend-name">{{ r.crop | title }}</span>
+              <span class="legend-value">{{ r.confidence }}%</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ============ AI INSIGHTS ============ -->
+    <section class="section">
+      <h3>🧠 AI Insights</h3>
+      <div class="insights insights-row">
+
+        <div class="insight-card">
+          <div class="insight-icon">🌧️</div>
+          <div>
+            <strong>Rainfall Match</strong>
+            <p>Your rainfall closely matches the ideal range for {{ results[0].crop | title }}.</p>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="insight-icon">🌡️</div>
+          <div>
+            <strong>Climate Suitability</strong>
+            <p>Temperature and humidity are within optimal growing conditions.</p>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="insight-icon">🧪</div>
+          <div>
+            <strong>Soil Nutrients</strong>
+            <p>N-P-K levels support healthy growth for this crop.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ SOIL HEALTH ANALYSIS ============ -->
+    {% if soil_health %}
+    <section class="section">
+      <h3>🌡️ Soil Health Analysis</h3>
+      <div class="soil-grid">
+        {% for item in soil_health %}
+        <div class="soil-item {{ item.status }}">
+          <span class="soil-icon">
+            {% if item.status == 'good' %}✅
+            {% elif item.status == 'low' %}⚠️
+            {% else %}🔺{% endif %}
+          </span>
+          <div>
+            <strong>{{ item.name }}</strong>
+            <p>{{ item.message }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- ============ GROWING TIMELINE ============ -->
+    <section class="section">
+      <h3>📅 Growing Timeline</h3>
+      <div class="timeline">
+        <div class="timeline-step">
+          <div class="step-dot sow"></div>
+          <div class="step-label">Sow</div>
+        </div>
+        <div class="timeline-line"></div>
+        <div class="timeline-step">
+          <div class="step-dot grow"></div>
+          <div class="step-label">Grow</div>
+        </div>
+        <div class="timeline-line"></div>
+        <div class="timeline-step">
+          <div class="step-dot harvest"></div>
+          <div class="step-label">Harvest</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GROWING REGIONS MAP ============ -->
+    <section class="section">
+      <h3>🗺️ Top Growing Regions — {{ results[0].crop | title }}</h3>
+
+      <div class="map-wrapper">
+        <div id="cropMap"></div>
+      </div>
+
+      <p class="chart-caption">
+        Markers show major cultivation zones of {{ results[0].crop | title }} in India.
+      </p>
+    </section>
+
+    <!-- ============ TOP 3 MODEL COMPARISON ============ -->
+    <section class="section">
+      <h3>🤖 AI Model Comparison — Top 3</h3>
+
+      <p class="chart-caption" style="text-align:left; margin-bottom:14px;">
+        Your input was analyzed by 3 different AI models. Here's how they performed
+        on the test dataset and what each one predicted.
+      </p>
+
+      <div class="model-compare-grid">
+        {% for mp in model_predictions %}
+        <div class="model-card {% if loop.index == 1 %}model-best{% endif %}">
+
+          <div class="model-rank">
+            {% if loop.index == 1 %}🥇 Best Model
+            {% elif loop.index == 2 %}🥈 Runner-Up
+            {% else %}🥉 Third Best{% endif %}
+          </div>
+
+          <h4 class="model-name">{{ mp.name }}</h4>
+
+          <div class="model-metrics">
+            <div class="metric">
+              <span class="metric-label">Accuracy</span>
+              <span class="metric-value">{{ mp.accuracy }}%</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Precision</span>
+              <span class="metric-value">{{ mp.precision }}%</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Recall</span>
+              <span class="metric-value">{{ mp.recall }}%</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">F1 Score</span>
+              <span class="metric-value">{{ mp.f1 }}%</span>
+            </div>
+          </div>
+
+          <div class="model-bar-track">
+            <div class="model-bar-fill" style="width: {{ mp.accuracy }}%;"></div>
+          </div>
+
+          <div class="model-prediction">
+            <span class="pred-label">Prediction:</span>
+            <span class="pred-crop">{{ mp.top_crops[0].crop | title }}</span>
+            <span class="pred-conf">{{ mp.top_crops[0].confidence }}%</span>
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- ============ ALL MODELS COMPARISON ============ -->
+    <section class="section">
+      <h3>📊 All Models — Accuracy Comparison</h3>
+
+      <div class="chart-wrapper">
+        {% set max_acc = all_models[0].accuracy %}
+        {% for m in all_models %}
+        <div class="chart-row">
+          <div class="chart-label">
+            <span class="chart-medal">
+              {% if loop.index == 1 %}🥇
+              {% elif loop.index == 2 %}🥈
+              {% elif loop.index == 3 %}🥉
+              {% else %}▪{% endif %}
+            </span>
+            <span class="chart-name">{{ m.name }}</span>
+          </div>
+
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill"
+                 style="width: {{ (m.accuracy / max_acc * 100) if max_acc > 0 else 0 }}%;">
+              <span class="chart-value">{{ m.accuracy }}%</span>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <p class="chart-caption">
+        Bar length shows relative accuracy — top model is 100% reference.
+      </p>
+    </section>
+
+    <!-- ============ CULTIVATION GUIDELINES ============ -->
+    {% if guidelines %}
+    <section class="section">
+      <h3>📘 Cultivation Guidelines</h3>
+      <div class="guide-grid">
+        {% for key, value in guidelines.items() %}
+        <div class="guide-card">
+          <div class="guide-icon">
+            {% if key == 'Season' %}🗓️
+            {% elif key == 'Soil' %}🪨
+            {% elif key == 'Temperature' %}🌡️
+            {% elif key == 'Rainfall' %}🌧️
+            {% elif key == 'Fertilizer' %}💊
+            {% elif key == 'Spacing' %}📏
+            {% elif key == 'Pests' %}🐛
+            {% elif key == 'Harvest' %}🌾
+            {% else %}📌{% endif %}
+          </div>
+          <div class="guide-text">
+            <span class="guide-key">{{ key }}</span>
+            <span class="guide-value">{{ value }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- ============ ACTIONS ============ -->
+    <div class="actions">
+  <a href="{{ url_for('home') }}" class="btn-secondary">← Home</a>
+  <a href="{{ url_for('crop_form') }}" class="btn-secondary">🔄 Try Another</a>
+  <button onclick="window.print()" class="btn-secondary">🖨 Print</button>
+</div>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="footer">
+      <p>🌱 AI Crop Recommendation System &copy; 2026</p>
+    </footer>
+
+  </div>
+
+  <!-- ============ SCRIPTS ============ -->
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Pie chart -->
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const ctx = document.getElementById("cropPieChart");
+    if (!ctx) return;
+
+    const labels = [
+      {% for r in ([results[0]] + results[1:]) %}
+        "{{ r.crop | title }}"{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ];
+    const values = [
+      {% for r in ([results[0]] + results[1:]) %}
+        {{ r.confidence }}{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ];
+
+    new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: labels,
+        datasets: [{
+          data: values,
+          backgroundColor: ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"],
+          borderColor: "#ffffff",
+          borderWidth: 3,
+          hoverOffset: 14
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "62%",
+        animation: { animateRotate: true, animateScale: true, duration: 1500 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#1e293b",
+            titleColor: "#ffffff",
+            bodyColor: "#ffffff",
+            padding: 12,
+            cornerRadius: 10,
+            callbacks: {
+              label: (ctx) => ` ${ctx.parsed.toFixed(2)}% confidence`
+            }
+          }
+        }
+      }
+    });
+  });
+  </script>
+
+  <!-- Map of growing regions -->
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const mapEl = document.getElementById("cropMap");
+    if (!mapEl) return;
+
+    const crop = "{{ results[0].crop }}".toLowerCase();
+
+    // Approximate lat/lng of major growing regions per crop
+    const CROP_REGIONS = {
+      rice:       [[21.15, 79.08, "Maharashtra"], [13.08, 80.27, "Tamil Nadu"], [22.57, 88.36, "West Bengal"], [26.85, 80.95, "Uttar Pradesh"]],
+      maize:      [[15.91, 75.71, "Karnataka"], [17.38, 78.48, "Telangana"], [26.85, 80.95, "Uttar Pradesh"], [25.59, 85.13, "Bihar"]],
+      chickpea:   [[22.97, 78.65, "Madhya Pradesh"], [26.85, 80.95, "Uttar Pradesh"], [17.38, 78.48, "Telangana"], [21.15, 79.08, "Maharashtra"]],
+      kidneybeans:[[23.83, 91.28, "Tripura"], [26.85, 80.95, "Uttar Pradesh"], [27.02, 88.26, "Sikkim"]],
+      pigeonpeas: [[17.38, 78.48, "Telangana"], [21.15, 79.08, "Maharashtra"], [15.91, 75.71, "Karnataka"], [22.97, 78.65, "Madhya Pradesh"]],
+      mothbeans:  [[26.85, 80.95, "Uttar Pradesh"], [21.15, 79.08, "Maharashtra"], [15.91, 75.71, "Karnataka"]],
+      mungbean:   [[26.85, 80.95, "Uttar Pradesh"], [22.97, 78.65, "Madhya Pradesh"], [21.15, 79.08, "Maharashtra"]],
+      blackgram:  [[26.85, 80.95, "Uttar Pradesh"], [22.97, 78.65, "Madhya Pradesh"], [17.38, 78.48, "Telangana"]],
+      lentil:     [[22.97, 78.65, "Madhya Pradesh"], [26.85, 80.95, "Uttar Pradesh"], [25.59, 85.13, "Bihar"]],
+      pomegranate:[[21.15, 79.08, "Maharashtra"], [15.91, 75.71, "Karnataka"], [23.02, 72.57, "Gujarat"]],
+      banana:     [[11.66, 78.14, "Tamil Nadu"], [21.15, 79.08, "Maharashtra"], [15.91, 75.71, "Karnataka"], [23.83, 91.28, "Tripura"]],
+      mango:      [[26.85, 80.95, "Uttar Pradesh"], [15.91, 75.71, "Karnataka"], [21.15, 79.08, "Maharashtra"], [17.38, 78.48, "Telangana"]],
+      grapes:     [[21.15, 79.08, "Maharashtra"], [15.91, 75.71, "Karnataka"], [17.38, 78.48, "Telangana"]],
+      watermelon: [[26.85, 80.95, "Uttar Pradesh"], [21.15, 79.08, "Maharashtra"], [13.08, 80.27, "Tamil Nadu"]],
+      muskmelon:  [[26.85, 80.95, "Uttar Pradesh"], [21.15, 79.08, "Maharashtra"], [13.08, 80.27, "Tamil Nadu"]],
+      apple:      [[34.08, 74.79, "Jammu & Kashmir"], [31.10, 77.17, "Himachal Pradesh"], [30.06, 79.06, "Uttarakhand"]],
+      orange:     [[21.15, 79.08, "Maharashtra"], [26.85, 80.95, "Uttar Pradesh"], [16.98, 82.24, "Andhra Pradesh"]],
+      papaya:     [[13.08, 80.27, "Tamil Nadu"], [21.15, 79.08, "Maharashtra"], [15.91, 75.71, "Karnataka"]],
+      coconut:    [[11.25, 75.78, "Kerala"], [11.41, 76.69, "Tamil Nadu"], [15.91, 75.71, "Karnataka"]],
+      cotton:     [[21.15, 79.08, "Maharashtra"], [22.97, 78.65, "Madhya Pradesh"], [23.02, 72.57, "Gujarat"], [17.38, 78.48, "Telangana"]],
+      jute:       [[22.57, 88.36, "West Bengal"], [25.59, 85.13, "Bihar"], [20.46, 85.88, "Odisha"], [23.83, 91.28, "Tripura"]],
+      coffee:     [[12.97, 77.59, "Karnataka"], [11.41, 76.69, "Tamil Nadu"], [11.25, 75.78, "Kerala"]]
+    };
+
+    const regions = CROP_REGIONS[crop] || [[22.5, 79, "Central India"]];
+
+    // Initialize map centered on India
+    const map = L.map("cropMap", {
+      scrollWheelZoom: false
+    }).setView([22.5, 79], 4.5);
+
+    // Tile layer (OpenStreetMap — free, no API key)
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap contributors",
+      maxZoom: 10
+    }).addTo(map);
+
+    // Add markers
+    regions.forEach((r) => {
+      const [lat, lng, name] = r;
+
+      L.circleMarker([lat, lng], {
+        radius: 14,
+        fillColor: "#10b981",
+        color: "#ffffff",
+        weight: 3,
+        opacity: 1,
+        fillOpacity: 0.85
+      })
+        .addTo(map)
+        .bindPopup(`<b>${name}</b><br>Major growing region`);
+    });
+
+    // Critical: force Leaflet to recalculate size after layout
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 300);
+
+    window.addEventListener("resize", () => map.invalidateSize());
+  });
+  </script>
+
+</body>
+</html>
